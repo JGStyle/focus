@@ -14,6 +14,8 @@ const Home: NextPage = () => {
   const [flag, setFlag] = useState(true);
   const [streak, setStreak] = useState(0);
 
+  const [initial, setInitial] = useState(true);
+
   function handleClick() {
     setTimerActive((prev) => !prev);
     requestNotificationPermission();
@@ -23,6 +25,7 @@ const Home: NextPage = () => {
   }
 
   function notifyUser(text: string) {
+    triggerPopup(text);
     const notification = new Notification("focus", {
       body: text,
     });
@@ -31,6 +34,10 @@ const Home: NextPage = () => {
   }
 
   function requestNotificationPermission() {
+    if (initial) {
+      triggerPopup("You will be notified as soon as the timer runs out.");
+      setInitial(false);
+    }
     if (Notification.permission === "default") {
       Notification.requestPermission().then((permission) => {
         if (permission === "granted") {
@@ -46,6 +53,26 @@ const Home: NextPage = () => {
     setStreak((prev) => prev + 1);
   }
 
+  function triggerPopup(displaytext: string) {
+    console.log(displaytext);
+    let newWin = window.open(
+      "about:blank",
+      "Notification",
+      "scrollbars=no,resizable=no,status=no,location=no,toolbar=no,menubar=no,width=416,height=416"
+    );
+    newWin.onload = function () {
+      let html =
+        '<div style="height:350px; width: 370px; padding: 10px; display: flex; flex-direction: column; justify-content: center; align-items: center;">' +
+        '<p style="font-size:30px; font-family: Arial; font-weight: bold" className="">' +
+        displaytext +
+        "</p>" +
+        " </div>";
+
+      newWin.document.body.insertAdjacentHTML("afterbegin", html);
+    };
+    newWin?.focus();
+  }
+
   useEffect(() => {
     adoptTheme();
     const interval = setInterval(() => {
@@ -53,16 +80,21 @@ const Home: NextPage = () => {
         if (seconds == 0) {
           if (minutes == 0) {
             if (status == "focus.") {
-              setStatus("take a break.");
-              if (Notification.permission === "granted") {
-                notifyUser("take a break.");
-              }
               increaseStreak();
-              setMinutes(pausetime);
+              if (Notification.permission === "granted") {
+                notifyUser("take a break. " + pausetime + " min.");
+              }
+              if (streak + (1 % 3) == 0) {
+                setStatus("take a long break.");
+                setMinutes(pausetime * 2);
+              } else {
+                setStatus("take a break.");
+                setMinutes(pausetime);
+              }
             } else {
               setStatus("focus.");
               if (Notification.permission === "granted") {
-                notifyUser("time to learn!");
+                notifyUser("focus. " + worktime + " min.");
               }
               setMinutes(worktime);
             }
@@ -228,7 +260,7 @@ const Home: NextPage = () => {
               className="ml-2 hover:underline mr-2"
               href="https://github.com/JGStyle"
             >
-              Made by JGS v1.6
+              v1.7
             </a>
             •
             <button
